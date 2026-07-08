@@ -1,0 +1,51 @@
+// Prisma schema for MentorsPath
+// Dev: SQLite (file-based, zero setup). For production, switch datasource
+// to Postgres (Supabase/Neon) — see README "Going live" section.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  code        String   // e.g. "BEGC-132"
+  title       String
+  category    String   // "assignment" | "notes" | "course"
+  description String   @default("")
+  price       Int      // in paise (₹1 = 100) to avoid float rounding issues
+  mrp         Int? // optional strikethrough price, in paise
+  pdfPath     String   // relative path inside /storage/pdfs (NOT public)
+  verified    Boolean  @default(true)
+  featured    Boolean  @default(false)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  orders      Order[]
+}
+
+model Order {
+  id                String   @id @default(cuid())
+  productId         String
+  product           Product  @relation(fields: [productId], references: [id])
+  email             String
+  phone             String?
+  amount            Int // paise
+  status            String   @default("created") // created | paid | failed
+  razorpayOrderId   String   @unique
+  razorpayPaymentId String?
+  createdAt         DateTime @default(now())
+}
+
+model Lead {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  studentClass     String   // e.g. "Class 10"
+  message   String   @default("")
+  status    String   @default("new") // new | contacted | booked
+  createdAt DateTime @default(now())
+}
