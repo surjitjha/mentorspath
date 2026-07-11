@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { prisma } from "@/lib/prisma";
 import { verifyAdminSession } from "@/lib/auth";
+import { getSupabaseAdmin } from "@/lib/supabase";
 
 const PDF_DIR = path.join(process.cwd(), "storage", "pdfs");
 
@@ -35,10 +36,18 @@ export async function POST(req) {
       return NextResponse.json({ error: "Missing required fields or PDF file" }, { status: 400 });
     }
 
-    fs.mkdirSync(PDF_DIR, { recursive: true });
-    const safeName = `${code.toLowerCase().replace(/[^a-z0-9-]/g, "")}-${Date.now()}.pdf`;
+  const safeName = `${code.toLowerCase().replace(/[^a-z0-9-]/g, "")}-${Date.now()}.pdf`;
     const bytes = Buffer.from(await file.arrayBuffer());
-    fs.writeFileSync(path.join(PDF_DIR, safeName), bytes);
+
+    const supabase = getSupabaseAdmin();
+    const { error: uploadError } = await supabase.storage
+      .from("pdfs")
+      .upload(safeName, bytes, { contentType: "application/pdf" });
+
+    if (uploadError) {
+      console.error("Supabase upload error:", uploadError);
+      return NextResponse.json({ error: "Could not upload PDF to storage" }, { status: 500 });
+    }
 
     const product = await prisma.product.create({
       data: { code, title, category, price, mrp, pdfPath: safeName, featured },
