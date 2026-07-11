@@ -10,6 +10,7 @@ export default function Header() {
           <a href="/products?cat=notes">Notes</a>
           <a href="/tutor">1-on-1 Maths</a>
           <a href="/products?cat=course">Courses</a>
+<a href="/blog">Blog</a>
           <a href="/#faq">FAQ</a>
         </nav>
         <div className="nav-actions">

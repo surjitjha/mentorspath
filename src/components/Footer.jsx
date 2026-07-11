@@ -25,9 +25,10 @@ export default function Footer() {
             <a href="/tutor">CBSE Maths 11–12</a>
             <a href="/tutor">Book Demo Class</a>
           </div>
-          <div className="foot-col">
+         <div className="foot-col">
             <h5>Support</h5>
-            <a href="https://wa.me/910000000000" target="_blank" rel="noreferrer">
+            <a href="/about">About / Contact</a>
+            <a href="https://wa.me/918750478735" target="_blank" rel="noreferrer">
               WhatsApp Us
             </a>
             <a href="/refund-policy">Refund Policy</a>

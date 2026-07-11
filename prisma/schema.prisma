@@ -1,25 +1,22 @@
-// Prisma schema for MentorsPath
-// Dev: SQLite (file-based, zero setup). For production, switch datasource
-// to Postgres (Supabase/Neon) — see README "Going live" section.
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model Product {
   id          String   @id @default(cuid())
-  code        String   // e.g. "BEGC-132"
+  code        String
   title       String
-  category    String   // "assignment" | "notes" | "course"
+  category    String
   description String   @default("")
-  price       Int      // in paise (₹1 = 100) to avoid float rounding issues
-  mrp         Int? // optional strikethrough price, in paise
-  pdfPath     String   // relative path inside /storage/pdfs (NOT public)
+  price       Int
+  mrp         Int?
+  pdfPath     String
   verified    Boolean  @default(true)
   featured    Boolean  @default(false)
   active      Boolean  @default(true)
@@ -33,19 +30,29 @@ model Order {
   product           Product  @relation(fields: [productId], references: [id])
   email             String
   phone             String?
-  amount            Int // paise
-  status            String   @default("created") // created | paid | failed
+  amount            Int
+  status            String   @default("created")
   razorpayOrderId   String   @unique
   razorpayPaymentId String?
   createdAt         DateTime @default(now())
 }
 
 model Lead {
+  id           String   @id @default(cuid())
+  name         String
+  phone        String
+  studentClass String
+  message      String   @default("")
+  status       String   @default("new")
+  createdAt    DateTime @default(now())
+}
+
+model Post {
   id        String   @id @default(cuid())
-  name      String
-  phone     String
-  studentClass     String   // e.g. "Class 10"
-  message   String   @default("")
-  status    String   @default("new") // new | contacted | booked
+  slug      String   @unique
+  title     String
+  excerpt   String   @default("")
+  content   String
+  published Boolean  @default(true)
   createdAt DateTime @default(now())
 }
