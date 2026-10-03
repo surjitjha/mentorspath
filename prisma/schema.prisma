@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  code        String
+  title       String
+  category    String
+  description String   @default("")
+  price       Int
+  mrp         Int?
+  pdfPath     String
+  verified    Boolean  @default(true)
+  featured    Boolean  @default(false)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  orders      Order[]
+}
+
+model Order {
+  id                String   @id @default(cuid())
+  productId         String
+  product           Product  @relation(fields: [productId], references: [id])
+  email             String
+  phone             String?
+  amount            Int
+  status            String   @default("created")
+  razorpayOrderId   String   @unique
+  razorpayPaymentId String?
+  createdAt         DateTime @default(now())
+}
+
+model Lead {
+  id           String   @id @default(cuid())
+  name         String
+  phone        String
+  studentClass String
+  message      String   @default("")
+  status       String   @default("new")
+  createdAt    DateTime @default(now())
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  excerpt   String   @default("")
+  content   String
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model WebhookEvent {
+  eventId   String   @id
+  type      String
+  createdAt DateTime @default(now())
+}
