@@ -30,7 +30,17 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main id="main-content" className="admin-shell">
+    <>
+      <div className="admin-topbar">
+        <a href="/" className="logo">
+          <span className="logo-mark" aria-hidden="true">MP</span>
+          MentorsPath
+        </a>
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <a href="/" className="btn btn-ghost btn-sm">← Back to Home</a>
+        </div>
+      </div>
+      <main id="main-content" className="admin-shell">
       <div className="form-card" style={{ maxWidth: 400, width: "100%" }}>
         <h1 style={{ fontSize: 22, marginBottom: 6 }}>Admin Login</h1>
         <p style={{ color: "var(--ink-soft)", fontSize: 13.5, marginBottom: 20 }}>
@@ -56,7 +66,11 @@ export default function AdminLoginPage() {
         <p style={{ fontSize: 13, marginTop: 14, color: "var(--ink-soft)" }}>
           Or sign in via <a href="/login?next=/admin/dashboard" style={{ color: "var(--red)" }}>Admin user account</a>.
         </p>
+        <p style={{ fontSize: 13, marginTop: 10, paddingTop: 12, borderTop: "1px solid var(--rule)" }}>
+          <a href="/" style={{ color: "var(--ink)", fontWeight: 600 }}>← Back to Homepage</a>
+        </p>
       </div>
     </main>
+    </>
   );
 }
