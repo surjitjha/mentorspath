@@ -1,8 +1,5 @@
-import { NextResponse } from "next/server";
-import { getSupabaseServer } from "@/lib/supabase-server";
+import { performLogout } from "@/lib/logout";
 
-export async function POST() {
-  const supabase = getSupabaseServer();
-  await supabase.auth.signOut();
-  return NextResponse.json({ ok: true });
+export async function POST(req) {
+  return performLogout(req);
 }

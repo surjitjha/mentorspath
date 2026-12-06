@@ -1,7 +1,5 @@
-import { NextResponse } from "next/server";
+import { performLogout } from "@/lib/logout";
 
-export async function POST() {
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set("mp_admin_session", "", { maxAge: 0, path: "/" });
-  return res;
+export async function POST(req) {
+  return performLogout(req);
 }
