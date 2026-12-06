@@ -56,7 +56,7 @@ export default function Header() {
           <a href="/home-tuition-in-rohini">Rohini Home Tuition</a>
           <a href="/post-tuition-requirement">Post Requirement</a>
           <a href="/become-a-tutor">Become a Tutor</a>
-          <a href="/products">Study Materials</a>
+          <a href="/products">Store</a>
           <a href="/blog">Blog</a>
         </nav>
 
@@ -93,7 +93,7 @@ export default function Header() {
           <a href="/home-tuition-in-rohini" onClick={() => setMenuOpen(false)}>Home Tuition in Rohini</a>
           <a href="/post-tuition-requirement" onClick={() => setMenuOpen(false)}>Post Tuition Requirement</a>
           <a href="/become-a-tutor" onClick={() => setMenuOpen(false)}>Become a Tutor</a>
-          <a href="/products" onClick={() => setMenuOpen(false)}>Solved Assignments &amp; Notes</a>
+          <a href="/products" onClick={() => setMenuOpen(false)}>Store</a>
           <a href="/how-it-works" onClick={() => setMenuOpen(false)}>How It Works</a>
           <a href="/blog" onClick={() => setMenuOpen(false)}>Study Blog</a>
           <a href="/contact" onClick={() => setMenuOpen(false)}>Contact Us</a>
