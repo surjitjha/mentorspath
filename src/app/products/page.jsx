@@ -1,11 +1,16 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BottomNav from "@/components/BottomNav";
-import SiteScripts from "@/components/SiteScripts";
 import ProductCard from "@/components/ProductCard";
 import { prisma } from "@/lib/prisma";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+export const metadata = buildMetadata({
+  title: "IGNOU Solved Assignments & Study Notes — MentorsPath",
+  description: "Download IGNOU solved assignments and exam notes with instant Razorpay checkout.",
+  path: "/products",
+});
 
 const TABS = [
   { key: "all", label: "All" },
@@ -15,7 +20,8 @@ const TABS = [
 ];
 
 export default async function ProductsPage({ searchParams }) {
-  const cat = searchParams?.cat || "all";
+  const rawCat = searchParams?.cat || "all";
+  const cat = ["all", "assignment", "notes", "course"].includes(rawCat) ? rawCat : "all";
   let products = [];
   try {
     products = await prisma.product.findMany({
@@ -29,13 +35,15 @@ export default async function ProductsPage({ searchParams }) {
   return (
     <>
       <Header />
-      <main>
-        <section style={{ paddingBottom: 20 }}>
+      <main id="main-content">
+        <section style={{ paddingBottom: 40 }}>
           <div className="wrap">
-            <div className="sec-head reveal in">
-              <span className="eyebrow">Catalog</span>
-              <h2>Solved assignments, notes &amp; courses</h2>
-              <p>Search by course code or browse by category below.</p>
+            <div className="sec-head">
+              <span className="eyebrow">Study Resources</span>
+              <h1 style={{ fontSize: "clamp(26px, 4vw, 34px)", marginTop: 8 }}>
+                Solved assignments, notes &amp; courses
+              </h1>
+              <p>Browse verified IGNOU reference materials by category below.</p>
             </div>
             <div className="filter-row">
               {TABS.map((t) => (
@@ -51,7 +59,6 @@ export default async function ProductsPage({ searchParams }) {
 
             {products.length === 0 ? (
               <div className="empty-state">
-                <div className="ico">{cat === "course" ? "🎬" : "📄"}</div>
                 <p>
                   {cat === "course"
                     ? "Recorded courses are launching soon — check back shortly."
@@ -59,7 +66,7 @@ export default async function ProductsPage({ searchParams }) {
                 </p>
               </div>
             ) : (
-              <div className="grid-products reveal-stagger in">
+              <div className="grid-products">
                 {products.map((p) => <ProductCard key={p.id} product={p} />)}
               </div>
             )}
@@ -67,8 +74,7 @@ export default async function ProductsPage({ searchParams }) {
         </section>
       </main>
       <Footer />
-      <BottomNav active="notes" />
-      <SiteScripts />
+      <BottomNav active="home" />
     </>
   );
 }

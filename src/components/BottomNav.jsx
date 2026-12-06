@@ -2,16 +2,16 @@ export default function BottomNav({ active = "home" }) {
   function item(key, href, label, path) {
     return (
       <a href={href} className={"bn-item " + (active === key ? "active" : "")}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           {path}
         </svg>
-        {label}
+        <span>{label}</span>
       </a>
     );
   }
 
   return (
-    <nav className="bottom-nav">
+    <nav className="bottom-nav" aria-label="Quick mobile navigation">
       {item(
         "home",
         "/",
@@ -20,42 +20,39 @@ export default function BottomNav({ active = "home" }) {
       )}
       {item(
         "tutor",
-        "/tutor",
-        "Tutor",
+        "/find-tutors",
+        "Tutors",
         <>
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 21v-1a8 8 0 0116 0v1" />
+          <circle cx="11" cy="11" r="7" />
+          <path d="M21 21l-4.35-4.35" />
         </>
       )}
 
-      {/* Raised center button — Solved Assignments (main revenue driver) */}
-      <a href="/products?cat=assignment" className={"bn-item raised " + (active === "notes" ? "active" : "")}>
-        <div className="bn-circle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-            <path d="M14 2v6h6" />
+      <a href="/post-tuition-requirement" className="bn-item raised">
+        <div className="bn-circle" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" width="20" height="20">
+            <path d="M12 5v14M5 12h14" />
           </svg>
         </div>
-        <span className="bn-label">Notes</span>
+        <span className="bn-label">Post Need</span>
       </a>
 
       {item(
-        "blog",
-        "/blog",
-        "Blog",
+        "rohini",
+        "/home-tuition-in-rohini",
+        "Rohini",
         <>
-          <path d="M4 19.5A2.5 2.5 0 016.5 17H20" />
-          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
+          <circle cx="12" cy="10" r="3" />
         </>
       )}
       {item(
-        "cart",
-        "/products",
-        "Shop",
+        "account",
+        "/dashboard",
+        "Account",
         <>
-          <circle cx="9" cy="21" r="1" />
-          <circle cx="20" cy="21" r="1" />
-          <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6" />
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21v-1a8 8 0 0116 0v1" />
         </>
       )}
     </nav>

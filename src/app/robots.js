@@ -1,12 +1,25 @@
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://mentorspath.com";
+import { SITE_URL } from "@/lib/seo";
 
 export default function robots() {
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/api/"],
+      disallow: [
+        "/admin",
+        "/api/",
+        "/dashboard",
+        "/student",
+        "/teacher",
+        "/credits",
+        "/notifications",
+        "/checkout",
+        "/login",
+        "/signup",
+        "/forgot-password",
+        "/reset-password",
+      ],
     },
-    sitemap: SITE_URL + "/sitemap.xml",
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

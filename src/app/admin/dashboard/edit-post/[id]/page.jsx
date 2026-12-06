@@ -1,17 +1,20 @@
-import { cookies } from "next/headers";
-import { redirect, notFound } from "next/navigation";
-import { verifyAdminSession } from "@/lib/auth";
+import { notFound } from "next/navigation";
+import { requireAdminPage } from "@/lib/guards";
 import { prisma } from "@/lib/prisma";
+import { buildMetadata } from "@/lib/seo";
 import SignOutButton from "@/components/admin/SignOutButton";
 import EditPostForm from "@/components/admin/EditPostForm";
 
 export const dynamic = "force-dynamic";
+export const metadata = buildMetadata({
+  title: "Edit Post — MentorsPath Admin",
+  description: "Edit blog post.",
+  path: "/admin/dashboard",
+  noindex: true,
+});
 
 export default async function EditPostPage(props) {
-  const token = cookies().get("mp_admin_session")?.value;
-  if (!token || !verifyAdminSession(token)) {
-    redirect("/admin");
-  }
+  await requireAdminPage();
 
   const post = await prisma.post.findUnique({ where: { id: props.params.id } });
   if (!post) {

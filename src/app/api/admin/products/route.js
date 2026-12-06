@@ -1,43 +1,53 @@
 import { NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
 import { prisma } from "@/lib/prisma";
-import { verifyAdminSession } from "@/lib/auth";
+import { getAdminActor } from "@/lib/guards";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { writeAuditLog } from "@/lib/audit";
+import { getIp } from "@/lib/ratelimit";
 
-const PDF_DIR = path.join(process.cwd(), "storage", "pdfs");
+const MAX_PDF_BYTES = 20 * 1024 * 1024; // 20 MB
 
-function isAuthed(req) {
-  const token = req.cookies.get("mp_admin_session")?.value;
-  return token && verifyAdminSession(token);
+function isPdfBuffer(buf) {
+  return buf.length >= 5 && buf.subarray(0, 5).toString("ascii") === "%PDF-";
 }
 
 export async function GET(req) {
-  if (!isAuthed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const admin = await getAdminActor(req);
+  if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const products = await prisma.product.findMany({ orderBy: { createdAt: "desc" } });
   return NextResponse.json({ products });
 }
 
 export async function POST(req) {
-  if (!isAuthed(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const admin = await getAdminActor(req);
+  if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   try {
     const form = await req.formData();
-    const code = form.get("code");
-    const title = form.get("title");
-    const category = form.get("category");
-    const price = Math.round(parseFloat(form.get("price")) * 100);
+    const code = String(form.get("code") || "").trim().slice(0, 40);
+    const title = String(form.get("title") || "").trim().slice(0, 140);
+    const category = String(form.get("category") || "").trim();
+    const price = Math.round(parseFloat(String(form.get("price") || "0")) * 100);
     const mrpRaw = form.get("mrp");
-    const mrp = mrpRaw ? Math.round(parseFloat(mrpRaw) * 100) : null;
+    const mrp = mrpRaw ? Math.round(parseFloat(String(mrpRaw)) * 100) : null;
     const featured = form.get("featured") === "on";
     const file = form.get("pdf");
 
-    if (!code || !title || !category || !price || !file || typeof file === "string") {
-      return NextResponse.json({ error: "Missing required fields or PDF file" }, { status: 400 });
+    if (!code || !title || !["assignment", "notes", "course"].includes(category) || !Number.isFinite(price) || price <= 0 || !file || typeof file === "string") {
+      return NextResponse.json({ error: "Missing or invalid fields or PDF file" }, { status: 400 });
     }
 
-  const safeName = `${code.toLowerCase().replace(/[^a-z0-9-]/g, "")}-${Date.now()}.pdf`;
+    if (file.size > MAX_PDF_BYTES) {
+      return NextResponse.json({ error: "PDF exceeds 20 MB limit" }, { status: 400 });
+    }
+
     const bytes = Buffer.from(await file.arrayBuffer());
+    if (!isPdfBuffer(bytes)) {
+      return NextResponse.json({ error: "Uploaded file is not a valid PDF" }, { status: 400 });
+    }
+
+    const safeBase = code.toLowerCase().replace(/[^a-z0-9-]/g, "") || "file";
+    const safeName = `${safeBase}-${Date.now()}.pdf`;
 
     const supabase = getSupabaseAdmin();
     const { error: uploadError } = await supabase.storage
@@ -51,6 +61,15 @@ export async function POST(req) {
 
     const product = await prisma.product.create({
       data: { code, title, category, price, mrp, pdfPath: safeName, featured },
+    });
+
+    await writeAuditLog({
+      actorId: admin.id,
+      action: "product.create",
+      targetType: "Product",
+      targetId: product.id,
+      metadata: { code, price },
+      ipAddress: getIp(req),
     });
 
     return NextResponse.json({ ok: true, product });

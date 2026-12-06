@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
+import { fulfillPurchase } from "@/lib/credits";
 
 function validSignature(rawBody, signature, secret) {
   if (!signature) return false;
@@ -40,6 +41,19 @@ export async function POST(req) {
     return NextResponse.json({ ok: false, error: "Missing payment data" }, { status: 400 });
   }
 
+  // 1) Credit purchase? (backup: user ne payment ke baad tab band kar diya ho to bhi credits mil jayein)
+  const creditPurchase = await prisma.creditPurchase.findUnique({ where: { razorpayOrderId: entity.order_id } });
+  if (creditPurchase) {
+    if (entity.amount !== creditPurchase.amountPaise || entity.currency !== "INR") {
+      console.error("Webhook credit amount mismatch", { id: creditPurchase.id });
+      return NextResponse.json({ ok: false, error: "Amount mismatch" }, { status: 400 });
+    }
+    const r = await fulfillPurchase(entity.order_id, entity.id);
+    if (!r.ok) return NextResponse.json({ ok: false }, { status: 500 });
+    return NextResponse.json({ ok: true });
+  }
+
+  // 2) Store ka order (PDF notes)
   const order = await prisma.order.findUnique({
     where: { razorpayOrderId: entity.order_id },
   });

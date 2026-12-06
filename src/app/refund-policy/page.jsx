@@ -1,36 +1,42 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { buildMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Refund & Cancellation Policy — MentorsPath" };
+export const metadata = buildMetadata({
+  title: "Refund & Cancellation Policy — MentorsPath",
+  description: "Refund and cancellation policy for contact credits, tuition bookings, and digital study files.",
+  path: "/refund-policy",
+});
 
 export default function RefundPolicyPage() {
   return (
     <>
       <Header />
-      <main>
+      <main id="main-content">
         <section>
-          <div className="wrap" style={{ maxWidth: 720 }}>
+          <div className="wrap" style={{ maxWidth: 760 }}>
             <span className="eyebrow">Policy</span>
-            <h2 style={{ marginTop: 10, marginBottom: 20 }}>Refund &amp; Cancellation Policy</h2>
-            <div style={{ color: "var(--ink-soft)", lineHeight: 1.7, fontSize: 15 }}>
-              <p style={{ marginBottom: 16 }}>
-                <strong>Digital products (solved assignments, notes, courses):</strong>{" "}
-                Once a PDF or course file has been downloaded, it cannot be
-                refunded, exchanged, or cancelled — this is standard practice
-                for digital goods. If you face a technical issue downloading
-                your file within 24 hours of purchase, contact support and
-                we'll resolve it or issue a full refund.
+            <h1 style={{ marginTop: 10, marginBottom: 20, fontSize: "clamp(26px, 4vw, 34px)" }}>
+              Refund &amp; Cancellation Policy
+            </h1>
+            <div className="form-card" style={{ color: "var(--ink-soft)", lineHeight: 1.75, fontSize: 15 }}>
+              <p style={{ marginBottom: 14 }}>
+                <strong>Posting Tuition Enquiries:</strong> Submitting a tuition requirement on MentorsPath is free
+                for parents and students.
               </p>
-              <p style={{ marginBottom: 16 }}>
-                <strong>1-on-1 tuition:</strong> Cancellations made before your
-                first paid class are fully refunded. No refunds are issued
-                once a class has been conducted, but you may reschedule
-                individual sessions with 12 hours' notice.
+              <p style={{ marginBottom: 14 }}>
+                <strong>Contact Credits (if purchased):</strong> Unused Contact Credits do not expire. Credits
+                consumed to unlock a confirmed mutual contact are non-refundable unless the target contact number
+                is demonstrably invalid or unreachable due to a platform error.
+              </p>
+              <p style={{ marginBottom: 14 }}>
+                <strong>Digital Study Materials:</strong> Once a PDF file has been downloaded, it cannot be
+                refunded or exchanged. If you encounter a technical download error within 24 hours of purchase,
+                contact support for resolution or a refund.
               </p>
               <p>
-                For any refund request, write to us with your payment ID and
-                registered email/phone, and we'll respond within 2 business
-                days.
+                For billing support, reach us via the <a href="/contact" style={{ color: "var(--red)" }}>Contact page</a>{" "}
+                with your payment ID and registered email.
               </p>
             </div>
           </div>

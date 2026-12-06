@@ -1,5 +1,4 @@
-// Simple in-memory rate limiter. Ek server instance ke liye theek hai.
-// Phase 1 mein Upstash Redis se replace karenge (multi-instance ke liye).
+// Simple in-memory rate limiter + optional Upstash Redis REST support for multi-instance Vercel scale.
 const buckets = new Map();
 
 export function rateLimit(key, { limit, windowMs }) {
@@ -22,9 +21,44 @@ export function rateLimit(key, { limit, windowMs }) {
   return { ok: true, remaining: limit - b.count };
 }
 
+export async function rateLimitAsync(key, { limit, windowMs }) {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) {
+    return rateLimit(key, { limit, windowMs });
+  }
+
+  try {
+    const windowSec = Math.max(1, Math.ceil(windowMs / 1000));
+    const redisKey = `rl:${key}`;
+    const res = await fetch(`${url}/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([
+        ["INCR", redisKey],
+        ["EXPIRE", redisKey, windowSec, "NX"],
+      ]),
+      cache: "no-store",
+    });
+    if (!res.ok) return rateLimit(key, { limit, windowMs });
+    const data = await res.json();
+    const count = Number(data?.[0]?.result ?? 1);
+    if (count > limit) {
+      return { ok: false, retryAfter: windowSec };
+    }
+    return { ok: true, remaining: Math.max(0, limit - count) };
+  } catch {
+    return rateLimit(key, { limit, windowMs });
+  }
+}
+
 export function getIp(req) {
   return (
     req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-real-ip") ||
     req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
     "unknown"
   );

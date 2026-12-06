@@ -1,290 +1,243 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BottomNav from "@/components/BottomNav";
-import SiteScripts from "@/components/SiteScripts";
-import ProductCard from "@/components/ProductCard";
+import HeroSearchBox from "@/components/HeroSearchBox";
 import Faq from "@/components/Faq";
-import { prisma } from "@/lib/prisma";
+import { DEFAULT_FAQS } from "@/lib/faqs";
+import { ROHINI_SECTORS } from "@/lib/constants";
+import { buildMetadata, faqJsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+export const metadata = buildMetadata({
+  title: "MentorsPath — Home Tuition & Verified Tutors in Rohini, Delhi",
+  description:
+    "Find verified home tutors and online tuition in Rohini, Delhi. Search by Rohini sector, subject, and class, or post your tuition requirement free on MentorsPath.",
+  path: "/",
+});
 
-async function getProducts() {
-  try {
-    return await prisma.product.findMany({
-      where: { active: true },
-      orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-      take: 4,
-    });
-  } catch {
-    return [];
-  }
-}
+const CATEGORIES = [
+  { href: "/find-tutors/maths", title: "Mathematics Tuition", desc: "Classes 1–12 (CBSE, ICSE, IB) & Applied Maths" },
+  { href: "/find-tutors/science", title: "Science, Physics & Chemistry", desc: "Middle school Science & Class 11–12 PCM/PCB" },
+  { href: "/find-tutors/accountancy", title: "Accountancy & Commerce", desc: "Class 11–12 Accountancy, Economics & B.Com" },
+  { href: "/find-tutors/english", title: "English & Languages", desc: "Grammar, Literature, Writing & Spoken English" },
+];
 
-export default async function HomePage() {
-  const products = await getProducts();
+export default function HomePage() {
+  const orgLd = organizationJsonLd();
+  const webLd = websiteJsonLd();
+  const faqLd = faqJsonLd(DEFAULT_FAQS);
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
       <Header />
-      <main>
-        {/* ===== HERO ===== */}
+      <main id="main-content">
+        {/* 1. HERO + SEARCH WIDGET + PRIMARY CTAs */}
         <section className="hero">
-          <div
-            className="glow"
-            style={{ width: 420, height: 420, top: -140, left: -120, background: "radial-gradient(circle,rgba(227,166,61,0.28),transparent 70%)" }}
-          />
-          <div
-            className="glow"
-            style={{ width: 380, height: 380, bottom: -160, right: -100, background: "radial-gradient(circle,rgba(194,59,50,0.16),transparent 70%)" }}
-          />
           <div className="wrap hero-grid">
-            <div className="hero-copy reveal in">
-              <span className="eyebrow">IGNOU · TERM 2025–26</span>
+            <div className="hero-copy">
+              <span className="eyebrow">ROHINI, DELHI · HOME &amp; ONLINE TUITION</span>
               <h1>
-                Solved assignments &amp; notes, <em>verified</em> and ready in minutes.
+                Find trusted <em>home tutors</em> in Rohini, tailored to your child.
               </h1>
               <p className="lede">
-                Skip the last-minute scramble. Download exam-ready IGNOU solved
-                assignments and study notes, checked line by line — plus book
-                1-on-1 CBSE Maths tuition with a real teacher.
+                Connect with admin-verified home tutors and live online teachers across Rohini sectors for
+                CBSE, ICSE, and college subjects. Post your tuition requirement free or apply as a tutor.
               </p>
+
               <div className="hero-ctas">
-                <a href="/products" className="btn btn-primary">Browse Solved Assignments</a>
-                <a href="/tutor" className="btn btn-ghost">Book a Maths Demo Class</a>
+                <a href="/post-tuition-requirement" className="btn btn-primary">
+                  Post Tuition Requirement
+                </a>
+                <a href="/find-tutors" className="btn btn-secondary">
+                  Find a Suitable Tutor
+                </a>
+                <a href="/become-a-tutor" className="btn btn-ghost">
+                  Become a Tutor
+                </a>
               </div>
+
               <div className="trust-row">
-                <span><Tick />Secure payments via Razorpay</span>
-                <span><Tick />Instant PDF download</span>
-                <span><Tick />500+ learners helped</span>
+                <span><Tick />Free requirement posting</span>
+                <span><Tick />Manual teacher profile review</span>
+                <span><Tick />Private phone &amp; address protection</span>
               </div>
             </div>
 
-            <div className="hero-visual reveal in">
-              <div className="doc-behind d2" />
-              <div className="doc-behind d1" />
-              <div className="hero-doc">
-                <div className="doc-head">
-                  <div>
-                    <div className="code">BEGC-132 / TEE 2026</div>
-                    <h3>British Poetry — Solved Assignment</h3>
-                  </div>
-                  <div className="stamp">
-                    <span className="s1">Checked</span>
-                    <span className="s2">VERIFIED</span>
-                    <span className="s3">★ solved</span>
-                  </div>
-                </div>
-                <div className="doc-lines">
-                  <div className="ln" style={{ width: "92%" }} />
-                  <div className="ln" style={{ width: "78%" }} />
-                  <div className="ln" style={{ width: "85%" }} />
-                  <div className="ln" style={{ width: "60%" }} />
-                </div>
-                <div className="doc-foot">
-                  <span className="verified-mini">✓ Handwritten-ready format</span>
-                  <span className="doc-price">₹149<sup>/PDF</sup></span>
-                </div>
-              </div>
-              <div className="float-chip fc1"><Tick />Payment confirmed</div>
-              <div className="float-chip fc2">📥 Ready to download</div>
-            </div>
-          </div>
-          <div className="wrap" style={{ marginTop: 44 }}>
-            <div className="stat-strip reveal-stagger in">
-              <div className="st"><b>500+</b><span>Students Helped</span></div>
-              <div className="st"><b>50+</b><span>IGNOU Subjects</span></div>
-              <div className="st"><b>4.9★</b><span>Average Rating</span></div>
-            </div>
+            <HeroSearchBox />
           </div>
         </section>
 
-        {/* ===== CATEGORIES ===== */}
-        <section id="courses">
+        {/* 2. HOW MENTORSPATH WORKS */}
+        <section style={{ background: "var(--card)", borderTop: "1px solid var(--rule)", borderBottom: "1px solid var(--rule)" }}>
           <div className="wrap">
-            <div className="sec-head reveal">
-              <span className="eyebrow">What's on MentorsPath</span>
-              <h2>Everything you need this term.</h2>
-              <p>From assignment submission week to board exam prep — pick what you need.</p>
+            <div className="sec-head">
+              <span className="eyebrow">Simple process</span>
+              <h2>How MentorsPath works</h2>
+              <p>A transparent process designed for Rohini parents, students, and qualified educators.</p>
             </div>
-            <div className="chips reveal-stagger">
-              <a href="/products?cat=assignment" className="chip">
-                <div className="ico" style={{ background: "#FBE7E5" }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C23B32" strokeWidth="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" /><path d="M14 2v6h6" /></svg>
-                </div>
-                <h4>Solved Assignments</h4>
-                <p>IGNOU, subject &amp; term-wise, TEE ready</p>
-              </a>
-              <a href="/products?cat=notes" className="chip">
-                <div className="ico" style={{ background: "#FDF1DE" }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B67A1E" strokeWidth="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" /></svg>
-                </div>
-                <h4>Study Notes</h4>
-                <p>Crisp, exam-focused summaries</p>
-              </a>
-              <a href="/tutor" className="chip">
-                <div className="ico" style={{ background: "#E7F1EC" }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3C7A5A" strokeWidth="2"><circle cx="12" cy="8" r="4" /><path d="M4 21v-1a8 8 0 0116 0v1" /></svg>
-                </div>
-                <h4>1-on-1 CBSE Maths</h4>
-                <p>Live tuition, Class 9–12</p>
-              </a>
-              <a href="/products?cat=course" className="chip">
-                <div className="ico" style={{ background: "#E7EAF3" }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D2B45" strokeWidth="2"><path d="M23 7l-9 5 9 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" /></svg>
-                </div>
-                <h4>Recorded Courses</h4>
-                <p>Self-paced video lessons</p>
-                <span className="badge-soon">Launching soon</span>
-              </a>
-            </div>
-          </div>
-        </section>
 
-        {/* ===== PRODUCTS ===== */}
-        <section id="products">
-          <div className="wrap" id="notes">
-            <div className="sec-head reveal">
-              <span className="eyebrow">Bestsellers this term</span>
-              <h2>Latest solved assignments &amp; notes</h2>
-              <p>Every file is solved, cross-checked and formatted to IGNOU submission guidelines.</p>
-            </div>
-            {products.length === 0 ? (
-              <div className="empty-state">
-                <div className="ico">📄</div>
-                <p>No products yet. Add your first one from <a href="/admin" style={{ color: "var(--red)", fontWeight: 600 }}>/admin</a>.</p>
-              </div>
-            ) : (
-              <div className="grid-products reveal-stagger">
-                {products.map((p) => <ProductCard key={p.id} product={p} />)}
-              </div>
-            )}
-            <div style={{ textAlign: "center", marginTop: 28 }}>
-              <a href="/products" className="btn btn-ghost">View All Products</a>
-            </div>
-          </div>
-        </section>
-
-        {/* ===== HOW IT WORKS ===== */}
-        <section>
-          <div className="wrap">
-            <div className="sec-head reveal">
-              <span className="eyebrow">The process</span>
-              <h2>From search to submission — three steps.</h2>
-            </div>
-            <div className="steps reveal-stagger">
-              <div className="step">
-                <span className="num">01</span>
-                <div><h4>Find your subject code</h4><p>Search by course code (like BEGC-132) or subject name to find the right assignment or notes.</p></div>
-              </div>
-              <div className="step">
-                <span className="num">02</span>
-                <div><h4>Pay securely with Razorpay</h4><p>UPI, cards, netbanking — all supported. You'll get an instant order confirmation.</p></div>
-              </div>
-              <div className="step">
-                <span className="num">03</span>
-                <div><h4>Download &amp; submit</h4><p>Your PDF unlocks immediately. Copy it out or print it, and you're ready for submission.</p></div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ===== TUTOR TEASER ===== */}
-        <section id="tutor">
-          <div className="wrap">
-            <div className="sec-head reveal">
-              <span className="eyebrow">Meet your mentor</span>
-              <h2>1-on-1 CBSE Maths tuition that actually clicks.</h2>
-            </div>
-            <div className="tutor-card reveal">
-              <div>
-                <div className="tutor-top">
-                  <div className="avatar-wrap"><div className="avatar">MP</div></div>
-                  <div>
-                    <h3>Your Name Here</h3>
-                    <div className="role">B.Sc. Mathematics · B.Ed · 8+ years teaching CBSE Maths</div>
-                  </div>
-                </div>
-                <p className="bio" style={{ marginTop: 16 }}>
-                  Maths ka dar khatam — one concept at a time. Live 1-on-1
-                  online classes for Class 9 to 12, built around your school
-                  syllabus and weak areas, with weekly practice sheets.
+            <div className="grid-3">
+              <div className="info-card">
+                <span className="mono" style={{ color: "var(--red)", fontWeight: 700 }}>01 · POST OR SEARCH</span>
+                <h3>Share your tuition need</h3>
+                <p>
+                  Enter your Rohini sector, class, board, subject, preferred timings, and budget — or browse
+                  listed tutor profiles directly.
                 </p>
-                <div className="subj-tags" style={{ marginTop: 16 }}>
-                  <span>Class 9–10 Maths</span><span>Class 11–12 Maths</span><span>Board Exam Prep</span><span>Doubt Clearing</span>
-                </div>
               </div>
-              <div className="tutor-right">
-                <div className="tutor-stats">
-                  <div className="tstat"><b>8+</b><span>Years</span></div>
-                  <div className="tstat"><b>200+</b><span>Students</span></div>
-                  <div className="tstat"><b>4.9★</b><span>Rating</span></div>
-                </div>
-                <a href="/tutor" className="btn btn-primary btn-block" style={{ marginTop: 16 }}>Book a Free Demo Class</a>
+              <div className="info-card">
+                <span className="mono" style={{ color: "var(--red)", fontWeight: 700 }}>02 · MATCH &amp; REVIEW</span>
+                <h3>Connect with reviewed tutors</h3>
+                <p>
+                  Qualified tutors apply or get matched by our team. Verification badges are shown only after
+                  administrator review.
+                </p>
+              </div>
+              <div className="info-card">
+                <span className="mono" style={{ color: "var(--red)", fontWeight: 700 }}>03 · TRIAL &amp; START</span>
+                <h3>Schedule a trial &amp; begin</h3>
+                <p>
+                  Your phone number and home landmark stay private until an authorized match or mutual interest
+                  connection is confirmed.
+                </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ===== TESTIMONIALS ===== */}
+        {/* 3. POPULAR TUITION CATEGORIES */}
         <section>
           <div className="wrap">
-            <div className="sec-head reveal">
-              <span className="eyebrow">Student feedback</span>
-              <h2>What learners are saying</h2>
+            <div className="sec-head">
+              <span className="eyebrow">Subjects &amp; levels</span>
+              <h2>Popular tuition categories</h2>
+              <p>Browse tutors across school boards (CBSE, ICSE, IB), college programmes, and foundational skills.</p>
             </div>
-            <div className="testi-scroll reveal-stagger">
-              <div className="t-card">
-                <div className="stars">★★★★★</div>
-                <p>Got my BEGC-132 assignment the same evening, formatted exactly how IGNOU wants it. Submitted next day without stress.</p>
-                <div className="t-who"><div className="t-avatar">RK</div><div><b>Ritika K.</b><span>IGNOU · BAG</span></div></div>
+
+            <div className="grid-4">
+              {CATEGORIES.map((c) => (
+                <a key={c.href} href={c.href} className="info-card">
+                  <h3>{c.title}</h3>
+                  <p>{c.desc}</p>
+                  <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--red)", marginTop: "auto" }}>
+                    Explore tutors →
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 4. POPULAR ROHINI LOCALITIES */}
+        <section style={{ background: "var(--paper-deep)" }}>
+          <div className="wrap">
+            <div className="sec-head">
+              <span className="eyebrow">Hyper-local coverage</span>
+              <h2>Home tuition across Rohini localities</h2>
+              <p>
+                Explore sector-specific home tuition pages for Rohini, Delhi. Built to support additional Delhi NCR
+                localities as we expand.
+              </p>
+            </div>
+
+            <div className="grid-3">
+              {ROHINI_SECTORS.map((s) => (
+                <a key={s.slug} href={`/locations/rohini/${s.slug}`} className="info-card">
+                  <span className="mono" style={{ fontSize: 12, color: "var(--ink-muted)" }}>PIN {s.pincode}</span>
+                  <h3>Home Tuition in {s.name}</h3>
+                  <p>Post a free enquiry or view matching home &amp; online tutors for {s.label}.</p>
+                </a>
+              ))}
+            </div>
+
+            <div style={{ marginTop: 22, display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <a href="/home-tuition-in-rohini" className="btn btn-primary btn-sm">
+                Rohini Home Tuition Guide
+              </a>
+              <a href="/locations/rohini" className="btn btn-ghost btn-sm">
+                View All Rohini Sectors
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. WHY CHOOSE MENTORSPATH */}
+        <section>
+          <div className="wrap">
+            <div className="sec-head">
+              <span className="eyebrow">Built on trust</span>
+              <h2>Why parents and tutors choose MentorsPath</h2>
+            </div>
+            <div className="grid-3">
+              <div className="info-card">
+                <h3>Privacy-first contact sharing</h3>
+                <p>
+                  Mobile numbers and residential landmarks are never displayed publicly on search pages or open
+                  listings.
+                </p>
               </div>
-              <div className="t-card">
-                <div className="stars">★★★★★</div>
-                <p>My son's Maths marks went from 62 to 88 in two terms. The weekly practice sheets made the real difference.</p>
-                <div className="t-who"><div className="t-avatar">SP</div><div><b>Sunita P.</b><span>Parent · Class 10</span></div></div>
+              <div className="info-card">
+                <h3>Honest profile verification</h3>
+                <p>
+                  Every teacher profile undergoes administrator review before appearing in search results, with
+                  verification badges strictly tied to completed checks.
+                </p>
               </div>
-              <div className="t-card">
-                <div className="stars">★★★★★</div>
-                <p>Notes were short and to the point — exactly what I needed two days before my TEE. Will buy again next term.</p>
-                <div className="t-who"><div className="t-avatar">AV</div><div><b>Ankit V.</b><span>IGNOU · BCA</span></div></div>
+              <div className="info-card">
+                <h3>Two-sided marketplace + support</h3>
+                <p>
+                  Parents can post requirements free or express interest directly, while tutors can discover local
+                  opportunities without middleman clutter.
+                </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ===== FAQ ===== */}
-        <section id="faq">
-          <div className="wrap">
-            <div className="sec-head reveal">
-              <span className="eyebrow">Good to know</span>
+        {/* 6. FAQ */}
+        <section id="faq" style={{ background: "var(--card)", borderTop: "1px solid var(--rule)", borderBottom: "1px solid var(--rule)" }}>
+          <div className="wrap" style={{ maxWidth: 820 }}>
+            <div className="sec-head">
+              <span className="eyebrow">Answers</span>
               <h2>Frequently asked questions</h2>
             </div>
-            <Faq />
+            <Faq items={DEFAULT_FAQS} />
           </div>
         </section>
 
-        {/* ===== FINAL CTA ===== */}
+        {/* 7. FINAL LEAD GENERATION CTA */}
         <section>
           <div className="wrap">
-            <div className="final-cta reveal">
-              <span className="eyebrow" style={{ color: "var(--marigold)" }}>Ready when you are</span>
-              <h2>Your next assignment is one download away.</h2>
-              <p>Verified solved assignments, honest notes, and a Maths mentor who actually explains things.</p>
-              <a href="/products" className="btn btn-primary">Browse Solved Assignments</a>
+            <div className="final-cta">
+              <span className="eyebrow" style={{ color: "var(--marigold)" }}>Get started free</span>
+              <h2>Need a reliable home tutor in Rohini?</h2>
+              <p>
+                Submit your class, subject, and preferred Rohini sector in two minutes, or join our verified
+                educator network.
+              </p>
+              <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+                <a href="/post-tuition-requirement" className="btn btn-primary">
+                  Post Tuition Requirement
+                </a>
+                <a href="/become-a-tutor" className="btn btn-ghost" style={{ background: "transparent", color: "#fff", borderColor: "rgba(255,255,255,0.35)" }}>
+                  Register as a Tutor
+                </a>
+              </div>
             </div>
           </div>
         </section>
       </main>
       <Footer />
       <BottomNav active="home" />
-      <SiteScripts />
     </>
   );
 }
 
 function Tick() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
       <path d="M20 6L9 17l-5-5" />
     </svg>
   );

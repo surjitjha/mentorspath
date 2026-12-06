@@ -1,17 +1,18 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BottomNav from "@/components/BottomNav";
-import AdUnit from "@/components/AdUnit";
 import { prisma } from "@/lib/prisma";
+import { buildMetadata } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
-export const metadata = {
-  title: "Blog — Study Tips, IGNOU Guides & CBSE Maths Help | MentorsPath",
-  description: "IGNOU assignment tips, CBSE Maths guides, and exam strategies to help you study smarter.",
-};
+export const revalidate = 300;
+export const metadata = buildMetadata({
+  title: "Blog — Home Tuition, CBSE Study Guides & Exam Tips | MentorsPath",
+  description: "Helpful guides for students and parents in Rohini, Delhi on home tuition, CBSE Maths preparation, and IGNOU study tips.",
+  path: "/blog",
+});
 
 function readingTime(text) {
-  var words = text.trim().split(/\s+/).length;
+  const words = text.trim().split(/\s+/).length;
   return Math.max(1, Math.ceil(words / 200));
 }
 
@@ -20,55 +21,48 @@ function formatDate(date) {
 }
 
 export default async function BlogPage() {
-  var posts = [];
+  let posts = [];
   try {
     posts = await prisma.post.findMany({
       where: { published: true },
       orderBy: { createdAt: "desc" },
+      select: { id: true, slug: true, title: true, excerpt: true, content: true, createdAt: true },
     });
-  } catch (err) {
+  } catch {
     posts = [];
   }
 
   return (
     <>
       <Header />
-      <main>
+      <main id="main-content">
         <section>
-          <div className="wrap" style={{ maxWidth: 800 }}>
+          <div className="wrap" style={{ maxWidth: 820 }}>
             <span className="eyebrow">Blog</span>
-            <h2 style={{ marginTop: 10, marginBottom: 24 }}>Study Tips &amp; Guides</h2>
+            <h1 style={{ marginTop: 10, marginBottom: 24, fontSize: "clamp(26px, 4vw, 34px)" }}>
+              Study Tips &amp; Tuition Guides
+            </h1>
 
             {posts.length === 0 ? (
               <div className="empty-state">
-                <div className="ico">write</div>
-                <p>No posts yet. Add your first one from the admin dashboard.</p>
+                <p>No articles published yet. Check back soon.</p>
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                {posts.map(function (post, index) {
-                  var postUrl = "/blog/" + post.slug;
-                  var minutes = readingTime(post.content);
-                  var showAdAfter = (index + 1) % 3 === 0 && index !== posts.length - 1;
+                {posts.map((post) => {
+                  const postUrl = `/blog/${post.slug}`;
+                  const minutes = readingTime(post.content);
 
                   return (
-                    <div key={post.id}>
-                      <a href={postUrl} className="p-card" style={{ display: "block", textDecoration: "none" }}>
-                        <div className="post-meta" style={{ marginBottom: 8 }}>
-                          <span>{formatDate(post.createdAt)}</span>
-                          <span className="dot" />
-                          <span>{minutes} min read</span>
-                        </div>
-                        <h4 style={{ fontSize: 19, marginBottom: 8 }}>{post.title}</h4>
-                        <p style={{ color: "var(--ink-soft)", fontSize: 14 }}>{post.excerpt}</p>
-                      </a>
-
-                      {showAdAfter && (
-                        <div className="p-card" style={{ marginTop: 16 }}>
-                          <AdUnit slot="3333333333" label={true} />
-                        </div>
-                      )}
-                    </div>
+                    <a key={post.id} href={postUrl} className="p-card" style={{ display: "block" }}>
+                      <div className="post-meta" style={{ marginBottom: 8 }}>
+                        <span>{formatDate(post.createdAt)}</span>
+                        <span className="dot" aria-hidden="true" />
+                        <span>{minutes} min read</span>
+                      </div>
+                      <h2 style={{ fontSize: 20, marginBottom: 8 }}>{post.title}</h2>
+                      <p style={{ color: "var(--ink-soft)", fontSize: 14.5 }}>{post.excerpt}</p>
+                    </a>
                   );
                 })}
               </div>

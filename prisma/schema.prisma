@@ -8,6 +8,7 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+// ───────── Existing Store & Blog (preserved) ─────────
 model Product {
   id          String   @id @default(cuid())
   code        String
@@ -37,16 +38,6 @@ model Order {
   createdAt         DateTime @default(now())
 }
 
-model Lead {
-  id           String   @id @default(cuid())
-  name         String
-  phone        String
-  studentClass String
-  message      String   @default("")
-  status       String   @default("new")
-  createdAt    DateTime @default(now())
-}
-
 model Post {
   id        String   @id @default(cuid())
   slug      String   @unique
@@ -55,10 +46,366 @@ model Post {
   content   String
   published Boolean  @default(true)
   createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 }
 
 model WebhookEvent {
   eventId   String   @id
   type      String
   createdAt DateTime @default(now())
+}
+
+// ───────── Public Tuition Leads & CRM ─────────
+model Lead {
+  id              String           @id @default(cuid())
+  leadCode        String?          @unique
+  userId          String?          @db.Uuid
+  user            Profile?         @relation(fields: [userId], references: [id])
+  name            String
+  phone           String
+  email           String           @default("")
+  studentClass    String
+  subjectName     String           @default("")
+  board           String           @default("")
+  tuitionType     String           @default("home") // home | online | one_to_one | group
+  mode            String           @default("offline") // offline | online | both
+  city            String           @default("Delhi")
+  locality        String           @default("")
+  landmark        String           @default("") // PRIVATE: never exposed publicly
+  preferredDays   String           @default("")
+  preferredTiming String           @default("")
+  budgetText      String           @default("")
+  message         String           @default("")
+  status          String           @default("new") // new | contacted | assigned | demo_scheduled | converted | closed | duplicate
+  isDuplicate     Boolean          @default(false)
+  followUpAt      DateTime?
+  landingPage     String           @default("")
+  referrer        String           @default("")
+  utmSource       String           @default("")
+  utmMedium       String           @default("")
+  utmCampaign     String           @default("")
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @default(now()) @updatedAt
+  assignments     LeadAssignment[]
+  activities      LeadActivity[]
+
+  @@index([phone, createdAt])
+  @@index([status, createdAt])
+  @@index([locality])
+}
+
+model LeadAssignment {
+  id         String         @id @default(cuid())
+  leadId     String
+  lead       Lead           @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  teacherId  String         @db.Uuid
+  teacher    TeacherProfile @relation(fields: [teacherId], references: [userId], onDelete: Cascade)
+  status     String         @default("assigned") // assigned | accepted | declined | demo_done | converted
+  assignedBy String         @default("admin")
+  note       String         @default("")
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@unique([leadId, teacherId])
+  @@index([teacherId, status])
+}
+
+model LeadActivity {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  actor     String
+  action    String // status_change | note | assign | follow_up
+  note      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([leadId, createdAt])
+}
+
+// ───────── Marketplace Users, Locations & Verification ─────────
+model Profile {
+  id                 String             @id @db.Uuid
+  email              String             @unique
+  fullName           String             @default("")
+  role               String             @default("student") // student | teacher | admin
+  accountType        String             @default("parent") // student | parent | teacher | admin
+  status             String             @default("active") // active | suspended
+  phone              String? // PRIVATE contact. Never selected in public queries
+  emailVerified      Boolean            @default(false)
+  phoneVerified      Boolean            @default(false)
+  deletedAt          DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  teacherProfile     TeacherProfile?
+  requirements       Requirement[]
+  leads              Lead[]
+  wallets            CreditWallet[]
+  purchases          CreditPurchase[]
+  notifications      Notification[]
+  savedOpportunities SavedOpportunity[]
+}
+
+model Location {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  city         String        @default("Delhi")
+  area         String        @default("Rohini")
+  name         String
+  pincode      String        @default("")
+  isActive     Boolean       @default(true)
+  sortOrder    Int           @default(0)
+  createdAt    DateTime      @default(now())
+  requirements Requirement[]
+
+  @@index([city, area, isActive])
+}
+
+model Subject {
+  id                   String            @id @default(cuid())
+  slug                 String            @unique
+  name                 String
+  category             String
+  kind                 String            @default("subject") // subject | language
+  status               String            @default("approved") // pending | approved | rejected | archived
+  createdAt            DateTime          @default(now())
+  teachers             TeacherSubject[]
+  teacherLanguages     TeacherLanguage[]
+  requirements         Requirement[]     @relation("RequirementSubject")
+  requirementLanguages Requirement[]     @relation("RequirementLanguage")
+
+  @@index([status, kind])
+}
+
+model TeacherProfile {
+  userId             String                @id @db.Uuid
+  profile            Profile               @relation(fields: [userId], references: [id])
+  headline           String                @default("")
+  bio                String                @default("")
+  yearsExp           Int                   @default(0)
+  qualification      String                @default("")
+  languages          String[]              @default([]) // legacy, kept for data safety
+  classes            String[]              @default([])
+  mode               String                @default("online") // online | offline | both
+  city               String                @default("Delhi")
+  locality           String                @default("")
+  preferredLocations String[]              @default([])
+  availability       String                @default("")
+  expectedFeeMin     Int? // paise/hr
+  expectedFeeMax     Int? // paise/hr
+  photoUrl           String                @default("")
+  certificatePaths   String[]              @default([])
+  isVisible          Boolean               @default(true)
+  status             String                @default("draft") // draft | submitted | approved | rejected | suspended
+  verificationStatus String                @default("unverified") // unverified | pending | verified | rejected
+  verifiedAt         DateTime?
+  adminNote          String                @default("")
+  submittedAt        DateTime?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  subjects           TeacherSubject[]
+  mediums            TeacherLanguage[]
+  interests          Interest[]
+  verifications      TeacherVerification[]
+  leadAssignments    LeadAssignment[]
+
+  @@index([status, verificationStatus, isVisible, city])
+}
+
+model TeacherVerification {
+  id           String         @id @default(cuid())
+  teacherId    String         @db.Uuid
+  teacher      TeacherProfile @relation(fields: [teacherId], references: [userId], onDelete: Cascade)
+  status       String // pending | verified | rejected
+  documentType String         @default("id_and_qualification")
+  documentPath String         @default("")
+  notes        String         @default("")
+  reviewedBy   String         @default("")
+  reviewedAt   DateTime?
+  createdAt    DateTime       @default(now())
+
+  @@index([teacherId, createdAt])
+}
+
+model TeacherSubject {
+  teacherId  String         @db.Uuid
+  teacher    TeacherProfile @relation(fields: [teacherId], references: [userId], onDelete: Cascade)
+  subjectId  String
+  subject    Subject        @relation(fields: [subjectId], references: [id])
+  hourlyRate Int // paise. 0 = draft
+
+  @@id([teacherId, subjectId])
+}
+
+model TeacherLanguage {
+  teacherId String         @db.Uuid
+  teacher   TeacherProfile @relation(fields: [teacherId], references: [userId], onDelete: Cascade)
+  subjectId String
+  subject   Subject        @relation(fields: [subjectId], references: [id])
+
+  @@id([teacherId, subjectId])
+}
+
+model Requirement {
+  id              String             @id @default(cuid())
+  ownerId         String             @db.Uuid
+  owner           Profile            @relation(fields: [ownerId], references: [id])
+  className       String
+  subjectId       String
+  subject         Subject            @relation("RequirementSubject", fields: [subjectId], references: [id])
+  languageId      String?
+  language        Subject?           @relation("RequirementLanguage", fields: [languageId], references: [id])
+  locationId      String?
+  location        Location?          @relation(fields: [locationId], references: [id])
+  board           String             @default("CBSE")
+  tuitionType     String             @default("home") // home | online | one_to_one | group
+  mode            String             @default("offline")
+  city            String             @default("Delhi")
+  locality        String
+  landmark        String             @default("") // PRIVATE: never exposed publicly
+  preferredDays   String             @default("")
+  preferredTiming String             @default("")
+  budgetPerHour   Int? // paise
+  description     String             @default("")
+  status          String             @default("open") // open | paused | closed
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  interests       Interest[]
+  savedBy         SavedOpportunity[]
+
+  @@index([status, className])
+  @@index([status, city, locality])
+  @@index([ownerId, status])
+}
+
+model SavedOpportunity {
+  teacherId     String      @db.Uuid
+  teacher       Profile     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  requirementId String
+  requirement   Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@id([teacherId, requirementId])
+}
+
+model Interest {
+  id            String          @id @default(cuid())
+  teacherId     String          @db.Uuid
+  teacher       TeacherProfile  @relation(fields: [teacherId], references: [userId])
+  requirementId String
+  requirement   Requirement     @relation(fields: [requirementId], references: [id])
+  initiator     String // teacher | parent
+  status        String          @default("pending") // pending | accepted | declined | withdrawn
+  respondedAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  unlocks       ContactUnlock[]
+
+  @@unique([teacherId, requirementId])
+  @@index([requirementId])
+}
+
+// ───────── Credits & Payments ─────────
+model CreditPackage {
+  id         String           @id @default(cuid())
+  code       String           @unique
+  creditType String // PARENT | TEACHER
+  credits    Int
+  pricePaise Int
+  active     Boolean          @default(true)
+  sortOrder  Int              @default(0)
+  purchases  CreditPurchase[]
+}
+
+model CreditWallet {
+  id           String              @id @default(cuid())
+  userId       String              @db.Uuid
+  user         Profile             @relation(fields: [userId], references: [id])
+  creditType   String
+  balance      Int                 @default(0)
+  updatedAt    DateTime            @updatedAt
+  transactions CreditTransaction[]
+
+  @@unique([userId, creditType])
+}
+
+model CreditPurchase {
+  id                String        @id @default(cuid())
+  userId            String        @db.Uuid
+  user              Profile       @relation(fields: [userId], references: [id])
+  packageId         String
+  package           CreditPackage @relation(fields: [packageId], references: [id])
+  creditType        String
+  credits           Int
+  amountPaise       Int
+  status            String        @default("created") // created | paid | failed
+  razorpayOrderId   String        @unique
+  razorpayPaymentId String?       @unique
+  createdAt         DateTime      @default(now())
+  paidAt            DateTime?
+}
+
+model CreditTransaction {
+  id           String       @id @default(cuid())
+  walletId     String
+  wallet       CreditWallet @relation(fields: [walletId], references: [id])
+  userId       String       @db.Uuid
+  creditType   String
+  kind         String // PURCHASE | UNLOCK | ADJUSTMENT | REFUND
+  delta        Int
+  balanceAfter Int
+  purchaseId   String?      @unique
+  unlockId     String?      @unique
+  note         String       @default("")
+  createdAt    DateTime     @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model ContactUnlock {
+  id         String   @id @default(cuid())
+  interestId String
+  interest   Interest @relation(fields: [interestId], references: [id])
+  unlockerId String   @db.Uuid
+  targetId   String   @db.Uuid
+  creditType String
+  credits    Int      @default(1)
+  createdAt  DateTime @default(now())
+
+  @@unique([unlockerId, interestId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String    @db.Uuid
+  user      Profile   @relation(fields: [userId], references: [id])
+  type      String
+  title     String
+  body      String    @default("")
+  link      String    @default("")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// ───────── Governance & Platform Config ─────────
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actorRole  String
+  action     String
+  targetType String
+  targetId   String
+  metadata   Json?
+  ipAddress  String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
 }
