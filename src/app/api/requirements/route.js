@@ -5,6 +5,7 @@ import { getApiUser } from "@/lib/guards";
 import { rateLimitAsync } from "@/lib/ratelimit";
 import { hasContactInfo } from "@/lib/contact-filter";
 import { BOARDS, CLASS_OPTIONS, MODES } from "@/lib/constants";
+import { notifyAdmins } from "@/lib/notify";
 
 const MAX_ACTIVE = 5;
 
@@ -57,7 +58,7 @@ export async function POST(req) {
   }
 
   const [subject, language, activeCount, duplicate] = await Promise.all([
-    prisma.subject.findFirst({ where: { id: d.subjectId, status: "approved" }, select: { id: true } }),
+    prisma.subject.findFirst({ where: { id: d.subjectId, status: "approved" }, select: { id: true, name: true } }),
     d.languageId
       ? prisma.subject.findFirst({ where: { id: d.languageId, status: "approved", kind: "language" }, select: { id: true } })
       : Promise.resolve({ id: null }),
@@ -99,6 +100,31 @@ export async function POST(req) {
       description: d.description,
     },
     select: { id: true },
+  });
+
+  await notifyAdmins({
+    type: "new_requirement",
+    title: `New student requirement (${d.className} · ${subject.name})`,
+    body: `${user.fullName || user.email} posted a requirement in ${d.locality}, ${d.city}.`,
+    link: "/admin/dashboard",
+    email: {
+      subject: `[MentorsPath] New Student Requirement — ${d.className} (${subject.name})`,
+      badge: "Student Requirement",
+      heading: `New Registered Requirement (${d.className})`,
+      summary: "A logged-in parent/student posted a tuition requirement on their dashboard.",
+      details: [
+        { label: "Requirement ID", value: created.id },
+        { label: "Parent / Student", value: user.fullName || user.email },
+        { label: "Email", value: user.email },
+        { label: "Phone", value: account.phone },
+        { label: "Class & Subject", value: `${d.className} · ${subject.name}` },
+        { label: "Board & Type", value: `${d.board} · ${d.tuitionType} (${d.mode})` },
+        { label: "Location", value: [d.locality, d.landmark, d.city].filter(Boolean).join(", ") },
+        { label: "Budget", value: d.budgetRupees ? `₹${d.budgetRupees}/hr` : "Flexible" },
+        { label: "Timing", value: [d.preferredDays, d.preferredTiming].filter(Boolean).join(" · ") },
+      ],
+      ctaLabel: "Login & View Dashboard",
+    },
   });
 
   return NextResponse.json({ ok: true, id: created.id });

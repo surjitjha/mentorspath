@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { sendAdminEmail } from "@/lib/admin-email";
 
 // Notification fail ho to main kaam na ruke
 export async function notify(userId, { type, title, body = "", link = "" }) {
@@ -6,6 +7,25 @@ export async function notify(userId, { type, title, body = "", link = "" }) {
     await prisma.notification.create({ data: { userId, type, title, body, link } });
   } catch (e) {
     console.error("notify failed:", e);
+  }
+}
+
+/**
+ * Notifies DB admin profiles in-app and dispatches a Resend email alert if configured.
+ */
+export async function notifyAdmins({ type, title, body = "", link = "/admin/dashboard", email }) {
+  try {
+    const admins = await prisma.profile
+      .findMany({ where: { role: "admin", status: "active" }, select: { id: true } })
+      .catch(() => []);
+
+    const tasks = admins.map((a) => notify(a.id, { type, title, body, link }));
+    if (email) {
+      tasks.push(sendAdminEmail({ ctaPath: link, ...email }));
+    }
+    await Promise.allSettled(tasks);
+  } catch (e) {
+    console.error("notifyAdmins failed:", e);
   }
 }
 

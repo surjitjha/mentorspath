@@ -16,6 +16,15 @@ const filterSchema = z.object({
 
 const first = (v) => (Array.isArray(v) ? v[0] : v);
 
+function resolveAvatarUrl(raw) {
+  const path = String(raw || "").trim();
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = String(process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  if (!base) return "";
+  return `${base}/storage/v1/object/public/teacher-avatars/${path.replace(/^\/+/, "")}`;
+}
+
 export function parseFilters(searchParams = {}) {
   const raw = {};
   for (const k of ["class", "subject", "lang", "mode", "city", "locality", "q", "rate", "page"]) {
@@ -116,6 +125,7 @@ export async function findTeachers(f, { pageSize = 18 } = {}) {
       preferredLocations: t.preferredLocations || [],
       availability: t.availability,
       photoUrl: t.photoUrl || "",
+      avatarUrl: resolveAvatarUrl(t.photoUrl),
       verified: t.verificationStatus === "verified",
       subjects: t.subjects.map((s) => ({
         id: s.subject.id,

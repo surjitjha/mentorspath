@@ -187,6 +187,9 @@ section { padding: 48px 0; }
   .grid-3 { grid-template-columns: repeat(2, 1fr); }
   .grid-4 { grid-template-columns: repeat(2, 1fr); }
 }
+@media (min-width: 640px) and (max-width: 767px) {
+  .form-card .grid-2 { grid-template-columns: 1fr; }
+}
 @media (min-width: 960px) {
   .grid-3 { grid-template-columns: repeat(3, 1fr); }
   .grid-4 { grid-template-columns: repeat(4, 1fr); }

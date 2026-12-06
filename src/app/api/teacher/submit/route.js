@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getApiUser } from "@/lib/guards";
-import { notify } from "@/lib/notify";
+import { notifyAdmins } from "@/lib/notify";
 
 export async function POST() {
   const user = await getApiUser("teacher");
@@ -57,17 +57,29 @@ export async function POST() {
     }),
   ]);
 
-  const admins = await prisma.profile
-    .findMany({ where: { role: "admin", status: "active" }, select: { id: true } })
-    .catch(() => []);
-  for (const a of admins) {
-    await notify(a.id, {
-      type: "teacher_submitted",
-      title: "Teacher profile submitted for verification",
-      body: `${user.fullName || user.email} submitted their profile.`,
-      link: "/admin/dashboard",
-    });
-  }
+  await notifyAdmins({
+    type: "teacher_submitted",
+    title: "Teacher profile submitted for verification",
+    body: `${user.fullName || user.email} submitted their profile.`,
+    link: "/admin/dashboard",
+    email: {
+      subject: `[MentorsPath] Teacher KYC Review — ${user.fullName || user.email}`,
+      badge: "Teacher KYC Submitted",
+      heading: "New Teacher Profile Pending Approval",
+      summary: "A teacher completed their profile and submitted it for admin verification.",
+      details: [
+        { label: "Tutor Name", value: user.fullName || "Not set" },
+        { label: "Email", value: user.email },
+        { label: "Phone", value: account.phone },
+        { label: "Qualification", value: profile.qualification },
+        { label: "Headline", value: profile.headline },
+        { label: "Area", value: [profile.locality, profile.city].filter(Boolean).join(", ") },
+        { label: "Subjects", value: `${profile.subjects.length} subject(s)` },
+        { label: "Certificates", value: profile.certificatePaths?.length ? `${profile.certificatePaths.length} uploaded` : "None uploaded" },
+      ],
+      ctaLabel: "Login & Approve Tutor",
+    },
+  });
 
   return NextResponse.json({ ok: true });
 }

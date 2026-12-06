@@ -3,16 +3,53 @@ const MODE_LABELS = { online: "Online", offline: "Offline (Home Tuition)", both:
 export default function TeacherCard({ t, children }) {
   const bio = t.bio.length > 220 ? `${t.bio.slice(0, 220).trim()}…` : t.bio;
   const areaText = [t.locality, t.city].filter(Boolean).join(", ");
+  const initials = (t.name || "Tutor")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || "")
+    .join("");
 
   return (
     <article className="form-card">
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
-        <div>
-          <h3 style={{ fontWeight: 700, fontSize: 18, marginBottom: 2 }}>{t.name || "Tutor"}</h3>
-          <div style={{ fontSize: 14.5, color: "var(--ink)" }}>{t.headline}</div>
-          <div style={{ color: "var(--ink-soft)", fontSize: 13.5, marginTop: 4 }}>
-            {t.qualification}
-            {t.yearsExp > 0 ? ` · ${t.yearsExp} yrs experience` : ""}
+        <div style={{ display: "flex", gap: 12, alignItems: "flex-start", minWidth: 0 }}>
+          {t.avatarUrl ? (
+            <img
+              src={t.avatarUrl}
+              alt={`${t.name || "Tutor"} profile photo`}
+              width={48}
+              height={48}
+              loading="lazy"
+              style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover", border: "1.5px solid var(--rule)", flexShrink: 0 }}
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: "50%",
+                background: "var(--paper-deep)",
+                color: "var(--ink)",
+                border: "1.5px solid var(--rule)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontWeight: 700,
+                fontSize: 15,
+                flexShrink: 0,
+              }}
+            >
+              {initials || "T"}
+            </div>
+          )}
+          <div style={{ minWidth: 0 }}>
+            <h3 style={{ fontWeight: 700, fontSize: 18, marginBottom: 2 }}>{t.name || "Tutor"}</h3>
+            <div style={{ fontSize: 14.5, color: "var(--ink)" }}>{t.headline}</div>
+            <div style={{ color: "var(--ink-soft)", fontSize: 13.5, marginTop: 4 }}>
+              {t.qualification}
+              {t.yearsExp > 0 ? ` · ${t.yearsExp} yrs experience` : ""}
+            </div>
           </div>
         </div>
         {t.verified ? (

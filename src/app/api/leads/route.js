@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/guards";
 import { rateLimitAsync, getIp } from "@/lib/ratelimit";
-import { notify } from "@/lib/notify";
+import { notifyAdmins } from "@/lib/notify";
 
 const schema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -122,18 +122,31 @@ export async function POST(req) {
       select: { id: true, leadCode: true },
     });
 
-    // Notify DB admin profiles if any exist
-    const admins = await prisma.profile
-      .findMany({ where: { role: "admin", status: "active" }, select: { id: true } })
-      .catch(() => []);
-    for (const a of admins) {
-      await notify(a.id, {
-        type: "new_lead",
-        title: `New tuition enquiry (${lead.leadCode})`,
-        body: `${d.studentClass}${d.subjectName ? ` · ${d.subjectName}` : ""}${d.locality ? ` in ${d.locality}` : ""}`,
-        link: "/admin/dashboard",
-      });
-    }
+    await notifyAdmins({
+      type: "new_lead",
+      title: `New tuition enquiry (${lead.leadCode})`,
+      body: `${d.studentClass}${d.subjectName ? ` · ${d.subjectName}` : ""}${d.locality ? ` in ${d.locality}` : ""}`,
+      link: "/admin/dashboard",
+      email: {
+        subject: `[MentorsPath] New Tuition Lead ${lead.leadCode} — ${d.studentClass}${d.subjectName ? ` (${d.subjectName})` : ""}`,
+        badge: prior ? "Repeat Lead Alert" : "New Tuition Lead",
+        heading: `New Tuition Enquiry (${lead.leadCode})`,
+        summary: "A parent/student submitted a new tuition requirement on MentorsPath.",
+        details: [
+          { label: "Lead ID", value: lead.leadCode },
+          { label: "Parent / Student", value: d.name },
+          { label: "Mobile", value: d.phone },
+          { label: "Email", value: d.email },
+          { label: "Class & Subject", value: `${d.studentClass}${d.subjectName ? ` · ${d.subjectName}` : ""}` },
+          { label: "Board & Type", value: `${d.board || "CBSE"} · ${d.tuitionType} (${d.mode})` },
+          { label: "Location", value: [d.locality, d.landmark, d.city].filter(Boolean).join(", ") },
+          { label: "Timing / Budget", value: [d.preferredDays, d.preferredTiming, d.budgetText].filter(Boolean).join(" · ") },
+          { label: "Message", value: d.message },
+          { label: "Page Source", value: d.landingPage || "/post-tuition-requirement" },
+        ],
+        ctaLabel: "Login & Review Lead",
+      },
+    });
 
     return NextResponse.json({ ok: true, id: lead.id, leadCode: lead.leadCode });
   } catch (err) {
