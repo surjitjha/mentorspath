@@ -2,10 +2,14 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BottomNav from "@/components/BottomNav";
 import HeroSearchBox from "@/components/HeroSearchBox";
+import ProductCard from "@/components/ProductCard";
 import Faq from "@/components/Faq";
+import { prisma } from "@/lib/prisma";
 import { DEFAULT_FAQS } from "@/lib/faqs";
 import { ROHINI_SECTORS } from "@/lib/constants";
 import { buildMetadata, faqJsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
+
+export const revalidate = 60;
 
 export const metadata = buildMetadata({
   title: "MentorsPath — Home Tuition & Verified Tutors in Rohini, Delhi",
@@ -21,10 +25,21 @@ const CATEGORIES = [
   { href: "/find-tutors/english", title: "English & Languages", desc: "Grammar, Literature, Writing & Spoken English" },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
   const orgLd = organizationJsonLd();
   const webLd = websiteJsonLd();
   const faqLd = faqJsonLd(DEFAULT_FAQS);
+
+  let featuredProducts = [];
+  try {
+    featuredProducts = await prisma.product.findMany({
+      where: { active: true },
+      orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+      take: 4,
+    });
+  } catch {
+    featuredProducts = [];
+  }
 
   return (
     <>
@@ -196,7 +211,62 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 6. FAQ */}
+        {/* 6. STUDY MATERIALS & SOLVED ASSIGNMENTS */}
+        <section style={{ background: "var(--paper-deep)" }}>
+          <div className="wrap">
+            <div className="sec-head">
+              <span className="eyebrow">Digital Store · IGNOU &amp; Exam Prep</span>
+              <h2>Solved assignments &amp; study materials</h2>
+              <p>
+                Download verified IGNOU solved assignments, handwritten exam notes, and study resources with instant
+                Razorpay checkout.
+              </p>
+            </div>
+
+            {featuredProducts.length > 0 ? (
+              <div className="grid-products">
+                {featuredProducts.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+            ) : (
+              <div className="grid-3">
+                <a href="/products?cat=assignment" className="info-card">
+                  <span className="mono" style={{ fontSize: 12, color: "var(--red)", fontWeight: 700 }}>SOLVED ASSIGNMENTS</span>
+                  <h3>IGNOU Solved Assignments</h3>
+                  <p>Subject-wise neat solved assignment PDFs with instant download after checkout.</p>
+                  <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--red)", marginTop: "auto" }}>
+                    Browse assignments →
+                  </span>
+                </a>
+                <a href="/products?cat=notes" className="info-card">
+                  <span className="mono" style={{ fontSize: 12, color: "var(--red)", fontWeight: 700 }}>STUDY NOTES</span>
+                  <h3>Exam Revision Notes</h3>
+                  <p>Concise chapter notes and important question banks prepared by subject educators.</p>
+                  <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--red)", marginTop: "auto" }}>
+                    View notes →
+                  </span>
+                </a>
+                <a href="/products" className="info-card">
+                  <span className="mono" style={{ fontSize: 12, color: "var(--red)", fontWeight: 700 }}>ALL MATERIALS</span>
+                  <h3>Visit Study Store</h3>
+                  <p>Explore all active PDFs, courses, and downloadable materials in one place.</p>
+                  <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--red)", marginTop: "auto" }}>
+                    Open store →
+                  </span>
+                </a>
+              </div>
+            )}
+
+            <div style={{ marginTop: 22 }}>
+              <a href="/products" className="btn btn-primary btn-sm">
+                Explore All Study Materials
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* 7. FAQ */}
         <section id="faq" style={{ background: "var(--card)", borderTop: "1px solid var(--rule)", borderBottom: "1px solid var(--rule)" }}>
           <div className="wrap" style={{ maxWidth: 820 }}>
             <div className="sec-head">
