@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { clearUiAuthCookie } from "@/lib/ui-auth";
 
 /**
  * Signs out the active Supabase session and clears both Supabase (`sb-*`)
@@ -48,6 +49,7 @@ export async function performLogout(req) {
     maxAge: 0,
     path: "/",
   });
+  clearUiAuthCookie(res);
 
   return res;
 }

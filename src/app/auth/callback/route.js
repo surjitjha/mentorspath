@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServer } from "@/lib/supabase-server";
 import { prisma } from "@/lib/prisma";
+import { setUiAuthCookie } from "@/lib/ui-auth";
 
 function safePath(raw, fallback = "/dashboard") {
   if (typeof raw === "string" && raw.startsWith("/") && !raw.startsWith("//")) {
@@ -20,12 +21,19 @@ export async function GET(request) {
     const supabase = getSupabaseServer();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      let role = null;
       if (data?.user?.id) {
         await prisma.profile
           .updateMany({ where: { id: data.user.id }, data: { emailVerified: true } })
           .catch(() => {});
+        const profile = await prisma.profile
+          .findUnique({ where: { id: data.user.id }, select: { role: true } })
+          .catch(() => null);
+        role = profile?.role || null;
       }
-      return NextResponse.redirect(`${base}${next}`);
+      const res = NextResponse.redirect(`${base}${next}`);
+      if (role) setUiAuthCookie(res, role);
+      return res;
     }
   }
   return NextResponse.redirect(`${base}/login?error=confirm`);

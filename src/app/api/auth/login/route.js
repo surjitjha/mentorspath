@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSupabaseServer } from "@/lib/supabase-server";
 import { prisma } from "@/lib/prisma";
 import { rateLimit, getIp } from "@/lib/ratelimit";
+import { setUiAuthCookie } from "@/lib/ui-auth";
 
 const schema = z.object({
   email: z.string().trim().toLowerCase().email().max(120),
@@ -48,5 +49,7 @@ export async function POST(req) {
     return NextResponse.json({ error: "Account not available" }, { status: 403 });
   }
 
-  return NextResponse.json({ ok: true, role: profile.role });
+  const res = NextResponse.json({ ok: true, role: profile.role });
+  setUiAuthCookie(res, profile.role);
+  return res;
 }

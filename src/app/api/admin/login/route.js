@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { signAdminSession } from "@/lib/auth";
 import { rateLimit, getIp } from "@/lib/ratelimit";
+import { setUiAuthCookie } from "@/lib/ui-auth";
 
 function safeEqual(a, b) {
   const ha = crypto.createHash("sha256").update(String(a)).digest();
@@ -51,5 +52,6 @@ export async function POST(req) {
     maxAge: 60 * 60 * 12,
     path: "/",
   });
+  setUiAuthCookie(res, "admin");
   return res;
 }

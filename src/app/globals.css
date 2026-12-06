@@ -106,6 +106,16 @@ nav.desktop-links { display: none; gap: 20px; font-size: 14px; font-weight: 500;
 nav.desktop-links a { padding: 6px 2px; transition: color .15s; white-space: nowrap; }
 nav.desktop-links a:hover { color: var(--red); }
 .nav-actions { display: flex; align-items: center; gap: 8px; }
+.nav-actions .nav-guest-only { display: inline-flex; align-items: center; gap: 8px; }
+html[data-mp-auth="admin"] .nav-guest-only,
+html[data-mp-auth="teacher"] .nav-guest-only,
+html[data-mp-auth="student"] .nav-guest-only,
+html[data-mp-auth="auth"] .nav-guest-only {
+  display: none !important;
+}
+html:not([data-mp-auth="admin"]):not([data-mp-auth="teacher"]):not([data-mp-auth="student"]):not([data-mp-auth="auth"]) .nav-auth-only {
+  display: none !important;
+}
 .nav-menu-btn {
   width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid var(--rule);
   background: var(--card); color: var(--ink); display: inline-flex; align-items: center; justify-content: center;

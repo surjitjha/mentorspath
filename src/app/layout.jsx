@@ -52,8 +52,13 @@ const ADSENSE_ID = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${inter.variable} ${plexMono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${fraunces.variable} ${inter.variable} ${plexMono.variable}`}>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var c=document.cookie;var m=c.match(/(?:^|; )mp_ui_role=([^;]+)/);var r=m?decodeURIComponent(m[1]):"";var hasSb=/(?:^|; )sb-[^=]+-auth-token(?:\\.\\d+)?=/.test(c);if(r==="admin"||r==="teacher"||r==="student"){document.documentElement.dataset.mpAuth=r;}else if(hasSb){document.documentElement.dataset.mpAuth="auth";}else{document.documentElement.dataset.mpAuth="guest";}}catch(e){}})();`,
+          }}
+        />
         {GA_ID && (
           <>
             <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />

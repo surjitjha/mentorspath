@@ -2,16 +2,29 @@
 
 import { useEffect, useState } from "react";
 
+function readUiRoleCookie() {
+  if (typeof document === "undefined") return null;
+  const m = document.cookie.match(/(?:^|; )mp_ui_role=([^;]+)/);
+  const role = m ? decodeURIComponent(m[1]) : "";
+  return role === "admin" || role === "teacher" || role === "student" ? role : null;
+}
+
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [user, setUser] = useState(null);
+  const [role, setRole] = useState(null);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/me", { cache: "no-store" })
+    const hint = readUiRoleCookie();
+    if (hint) setRole(hint);
+
+    fetch("/api/auth/me", { cache: "no-store", credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (active && data?.user) setUser(data.user);
+        if (!active) return;
+        const verifiedRole = data?.user?.role || null;
+        setRole(verifiedRole);
+        document.documentElement.dataset.mpAuth = verifiedRole || "guest";
       })
       .catch(() => {});
     return () => {
@@ -28,7 +41,7 @@ export default function Header() {
   }, [menuOpen]);
 
   const dashHref =
-    user?.role === "teacher" ? "/teacher" : user?.role === "admin" ? "/admin/dashboard" : "/student";
+    role === "teacher" ? "/teacher" : role === "admin" ? "/admin/dashboard" : role === "student" ? "/student" : "/dashboard";
 
   return (
     <header className="site" id="site-header">
@@ -48,20 +61,17 @@ export default function Header() {
         </nav>
 
         <div className="nav-actions">
-          {user ? (
-            <a href={dashHref} className="btn btn-primary btn-sm">
-              Dashboard
+          <a href={dashHref} className="btn btn-primary btn-sm nav-auth-only">
+            Dashboard
+          </a>
+          <span className="nav-guest-only">
+            <a href="/login" className="btn btn-ghost btn-sm">
+              Log in
             </a>
-          ) : (
-            <>
-              <a href="/login" className="btn btn-ghost btn-sm">
-                Log in
-              </a>
-              <a href="/post-tuition-requirement" className="btn btn-primary btn-sm">
-                Get a Tutor
-              </a>
-            </>
-          )}
+            <a href="/post-tuition-requirement" className="btn btn-primary btn-sm">
+              Get a Tutor
+            </a>
+          </span>
           <button
             type="button"
             className="nav-menu-btn"
@@ -87,18 +97,13 @@ export default function Header() {
           <a href="/how-it-works" onClick={() => setMenuOpen(false)}>How It Works</a>
           <a href="/blog" onClick={() => setMenuOpen(false)}>Study Blog</a>
           <a href="/contact" onClick={() => setMenuOpen(false)}>Contact Us</a>
-          {user ? (
-            <a href={dashHref} style={{ color: "var(--red)", fontWeight: 700 }} onClick={() => setMenuOpen(false)}>
-              My Dashboard
-            </a>
-          ) : (
-            <>
-              <a href="/signup" style={{ color: "var(--red)", fontWeight: 700 }} onClick={() => setMenuOpen(false)}>
-                Create Free Account
-              </a>
-              <a href="/login" onClick={() => setMenuOpen(false)}>Log in</a>
-            </>
-          )}
+          <a href={dashHref} className="nav-auth-only" style={{ color: "var(--red)", fontWeight: 700 }} onClick={() => setMenuOpen(false)}>
+            My Dashboard
+          </a>
+          <a href="/signup" className="nav-guest-only" style={{ color: "var(--red)", fontWeight: 700 }} onClick={() => setMenuOpen(false)}>
+            Create Free Account
+          </a>
+          <a href="/login" className="nav-guest-only" onClick={() => setMenuOpen(false)}>Log in</a>
         </nav>
       )}
     </header>
